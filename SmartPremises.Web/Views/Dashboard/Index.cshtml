@@ -1,0 +1,401 @@
+@model List<SmartPremises.Web.Models.DeviceViewModel>
+
+@{
+    ViewData["Title"] = "Dashboard";
+    var totalDevices    = Model?.Count ?? 0;
+    var fiveMinutesAgo  = DateTime.UtcNow.AddMinutes(-5);
+    var activeDevices   = Model?.Count(d => d.LastSeen >= fiveMinutesAgo) ?? 0;
+    var windowsDevices  = Model?.Count(d => d.DeviceType.Contains("Windows")) ?? 0;
+    var appleDevices    = Model?.Count(d => d.DeviceType.Contains("Apple")) ?? 0;
+    var unknownDevices  = Model?.Count(d => d.DeviceType.Contains("Unknown")) ?? 0;
+    var zones           = Model?.GroupBy(d => d.Zone).ToList();
+}
+
+<meta http-equiv="refresh" content="30">
+
+<style>
+    body { background-color: #f0f2f5; }
+
+    .stat-card {
+        border: none;
+        border-radius: 12px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        transition: transform 0.2s;
+    }
+    .stat-card:hover { transform: translateY(-4px); }
+    .stat-icon { font-size: 2.5rem; opacity: 0.85; }
+    .stat-number { font-size: 2.2rem; font-weight: 700; }
+
+    .badge-active {
+        background-color: #28a745;
+        color: white;
+        padding: 4px 10px;
+        border-radius: 20px;
+        font-size: 0.75rem;
+    }
+    .badge-inactive {
+        background-color: #6c757d;
+        color: white;
+        padding: 4px 10px;
+        border-radius: 20px;
+        font-size: 0.75rem;
+    }
+
+    .table-card {
+        border: none;
+        border-radius: 12px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+    }
+    .device-type-badge {
+        padding: 4px 10px;
+        border-radius: 20px;
+        font-size: 0.78rem;
+        font-weight: 600;
+    }
+    .search-box {
+        border-radius: 25px;
+        padding-left: 15px;
+        border: 1px solid #dee2e6;
+    }
+    .zone-pill {
+        background: #e9ecef;
+        border-radius: 20px;
+        padding: 3px 12px;
+        font-size: 0.8rem;
+        color: #495057;
+    }
+    .last-updated { font-size: 0.8rem; color: #6c757d; }
+    .progress-zone { height: 8px; border-radius: 4px; }
+    thead th {
+        font-size: 0.82rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+</style>
+
+<div class="container-fluid px-4 py-3">
+
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3 class="mb-0 fw-bold">
+                <i class="bi bi-router me-2 text-primary"></i>
+                Smart Premises Dashboard
+            </h3>
+            <small class="last-updated">
+                Last updated: @DateTime.Now.ToString("dd MMM yyyy, hh:mm:ss tt")
+                &nbsp;|&nbsp; Auto-refreshes every 30 seconds
+            </small>
+        </div>
+        <a href="/" class="btn btn-sm btn-outline-primary rounded-pill">
+            <i class="bi bi-arrow-clockwise me-1"></i> Refresh Now
+        </a>
+    </div>
+
+    <!-- Stat Cards -->
+    <div class="row g-3 mb-4">
+
+        <div class="col-xl-3 col-md-6">
+            <div class="card stat-card text-white"
+                 style="background: linear-gradient(135deg, #667eea, #764ba2);">
+                <div class="card-body d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="text-white-50 small fw-semibold">TOTAL DEVICES</div>
+                        <div class="stat-number">@totalDevices</div>
+                        <div class="small">On network</div>
+                    </div>
+                    <div class="stat-icon">📡</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6">
+            <div class="card stat-card text-white"
+                 style="background: linear-gradient(135deg, #11998e, #38ef7d);">
+                <div class="card-body d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="text-white-50 small fw-semibold">ACTIVE NOW</div>
+                        <div class="stat-number">@activeDevices</div>
+                        <div class="small">Last 5 minutes</div>
+                    </div>
+                    <div class="stat-icon">🟢</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6">
+            <div class="card stat-card text-white"
+                 style="background: linear-gradient(135deg, #0078d4, #00bcf2);">
+                <div class="card-body d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="text-white-50 small fw-semibold">WINDOWS PCs</div>
+                        <div class="stat-number">@windowsDevices</div>
+                        <div class="small">Desktops / Laptops</div>
+                    </div>
+                    <div class="stat-icon">🖥️</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6">
+            <div class="card stat-card text-white"
+                 style="background: linear-gradient(135deg, #f7971e, #ffd200);">
+                <div class="card-body d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="text-white-50 small fw-semibold">APPLE DEVICES</div>
+                        <div class="stat-number">@appleDevices</div>
+                        <div class="small">iPhone / Mac / iPad</div>
+                    </div>
+                    <div class="stat-icon">🍎</div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Middle Row -->
+    <div class="row g-3 mb-4">
+
+        <!-- Zone Breakdown -->
+        <div class="col-xl-4">
+            <div class="card table-card h-100">
+                <div class="card-header bg-white border-0 pt-3 pb-0">
+                    <h6 class="fw-bold mb-0">
+                        <i class="bi bi-geo-alt me-2 text-primary"></i>
+                        Devices by Zone
+                    </h6>
+                </div>
+                <div class="card-body">
+                    @if (zones != null && zones.Any())
+                    {
+                        @foreach (var zone in zones.OrderByDescending(z => z.Count()))
+                        {
+                            var percent = totalDevices > 0
+                                ? (int)((zone.Count() / (double)totalDevices) * 100)
+                                : 0;
+                            <div class="mb-3">
+                                <div class="d-flex justify-content-between mb-1">
+                                    <span class="fw-semibold small">@zone.Key</span>
+                                    <span class="small text-muted">@zone.Count() devices</span>
+                                </div>
+                                <div class="progress progress-zone">
+                                    <div class="progress-bar bg-primary"
+                                         style="width: @percent%"></div>
+                                </div>
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <p class="text-muted small">No zone data available</p>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Device Type Breakdown -->
+        <div class="col-xl-4">
+            <div class="card table-card h-100">
+                <div class="card-header bg-white border-0 pt-3 pb-0">
+                    <h6 class="fw-bold mb-0">
+                        <i class="bi bi-pie-chart me-2 text-primary"></i>
+                        Device Types
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-3 p-2 rounded"
+                         style="background:#e8f5e9">
+                        <span>🖥️ Windows PCs</span>
+                        <strong class="text-success">@windowsDevices</strong>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center mb-3 p-2 rounded"
+                         style="background:#fff3e0">
+                        <span>🍎 Apple Devices</span>
+                        <strong class="text-warning">@appleDevices</strong>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center mb-3 p-2 rounded"
+                         style="background:#fce4ec">
+                        <span>❓ Unknown / Randomized MAC</span>
+                        <strong class="text-danger">@unknownDevices</strong>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center p-2 rounded"
+                         style="background:#e3f2fd">
+                        <span>🔧 Other (Printers / Routers)</span>
+                        <strong class="text-primary">
+                            @(totalDevices - windowsDevices - appleDevices - unknownDevices)
+                        </strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Stats -->
+        <div class="col-xl-4">
+            <div class="card table-card h-100">
+                <div class="card-header bg-white border-0 pt-3 pb-0">
+                    <h6 class="fw-bold mb-0">
+                        <i class="bi bi-lightning me-2 text-primary"></i>
+                        Quick Stats
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <ul class="list-unstyled mb-0">
+                        <li class="d-flex justify-content-between py-2 border-bottom">
+                            <span class="text-muted small">Total Scanned</span>
+                            <strong>@totalDevices</strong>
+                        </li>
+                        <li class="d-flex justify-content-between py-2 border-bottom">
+                            <span class="text-muted small">Active (5 min)</span>
+                            <strong class="text-success">@activeDevices</strong>
+                        </li>
+                        <li class="d-flex justify-content-between py-2 border-bottom">
+                            <span class="text-muted small">Inactive</span>
+                            <strong class="text-secondary">@(totalDevices - activeDevices)</strong>
+                        </li>
+                        <li class="d-flex justify-content-between py-2 border-bottom">
+                            <span class="text-muted small">Zones Covered</span>
+                            <strong>@(zones?.Count ?? 0)</strong>
+                        </li>
+                        <li class="d-flex justify-content-between py-2">
+                            <span class="text-muted small">Unknown Devices</span>
+                            <strong class="text-danger">@unknownDevices</strong>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Devices Table -->
+    <div class="card table-card">
+        <div class="card-header bg-white border-0 pt-3">
+            <div class="d-flex justify-content-between align-items-center">
+                <h6 class="fw-bold mb-0">
+                    <i class="bi bi-list-ul me-2 text-primary"></i>
+                    All Detected Devices
+                    <span class="badge bg-primary ms-2">@totalDevices</span>
+                </h6>
+                <input type="text"
+                       id="searchBox"
+                       class="form-control form-control-sm search-box w-25"
+                       placeholder="🔍 Search devices..." />
+            </div>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0" id="devicesTable">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="ps-3">#</th>
+                            <th>Device Name / Type</th>
+                            <th>Hash</th>
+                            <th>Zone</th>
+                            <th>First Seen</th>
+                            <th>Last Seen</th>
+                            <th>Status</th>
+                            <th>Manufacturer</th>
+                            <th>IP Address</th>
+
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model != null && Model.Any())
+                        {
+                            @foreach (var device in Model.OrderByDescending(d => d.LastSeen))
+                            {
+                                var isActive = device.LastSeen >= fiveMinutesAgo;
+
+                                string badgeColor = "secondary";
+                                string icon = "❓";
+
+                                if (device.DeviceType.Contains("Windows"))
+                                { badgeColor = "primary"; icon = "🖥️"; }
+                                else if (device.DeviceType.Contains("Apple"))
+                                { badgeColor = "warning"; icon = "🍎"; }
+                                else if (device.DeviceType.Contains("Router"))
+                                { badgeColor = "info"; icon = "🔧"; }
+                                else if (device.DeviceType.Contains("Printer") ||
+                                         device.DeviceType.Contains("EPSON"))
+                                { badgeColor = "dark"; icon = "🖨️"; }
+
+                                <tr>
+                                    <td class="ps-3 text-muted small">@device.Id</td>
+                                    <td>
+                                        <span class="me-1">@icon</span>
+                                        <span class="device-type-badge badge bg-@badgeColor
+                                              bg-opacity-10 text-@badgeColor border border-@badgeColor">
+                                            @device.DeviceType
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <code class="small text-muted">
+                                                @(
+                                                    string.IsNullOrEmpty(device.DeviceHash)
+                                                        ? "N/A"
+                                                        : device.DeviceHash.Length > 8
+                                                            ? device.DeviceHash.Substring(0, 8) + "..."
+                                                            : device.DeviceHash
+                                                )
+                                            </code>
+                                                                                </td>
+                                    <td>
+                                        <span class="zone-pill">@device.Zone</span>
+                                    </td>
+                                    <td class="small text-muted">
+                                        @device.FirstSeen.ToString("dd MMM, hh:mm tt")
+                                    </td>
+                                    <td class="small text-muted">
+                                        @device.LastSeen.ToString("dd MMM, hh:mm tt")
+                                    </td>
+                                    <td>
+                                        @if (isActive)
+                                        {
+                                            <span class="badge-active">● Active</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge-inactive">○ Inactive</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        @if (!string.IsNullOrEmpty(device.Vendor) && device.Vendor != "Unknown")
+                                        {
+                                            <span class="badge bg-light text-dark border">@device.Vendor</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted small">Unknown</span>
+                                        }
+                                    </td>
+                                    <td class="small text-muted">@device.IpAddress</td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="9" class="text-center py-5 text-muted">
+                                    <div style="font-size:2rem">📡</div>
+                                    No devices detected yet
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    document.getElementById('searchBox').addEventListener('keyup', function () {
+        const query = this.value.toLowerCase();
+        const rows = document.querySelectorAll('#devicesTable tbody tr');
+        rows.forEach(row => {
+            row.style.display =
+                row.textContent.toLowerCase().includes(query) ? '' : 'none';
+        });
+    });
+</script>

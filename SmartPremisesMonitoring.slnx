@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="SmartPremises.API/SmartPremises.API.csproj" />
+  <Project Path="SmartPremises.Core/SmartPremises.Core.csproj" />
+  <Project Path="SmartPremises.Infrastructure/SmartPremises.Infrastructure.csproj" />
+  <Project Path="SmartPremises.Web/SmartPremises.Web.csproj" />
+</Solution>

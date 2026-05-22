@@ -1,0 +1,23 @@
+{
+  "runtimeTarget": {
+    "name": ".NETCoreApp,Version=v10.0",
+    "signature": ""
+  },
+  "compilationOptions": {},
+  "targets": {
+    ".NETCoreApp,Version=v10.0": {
+      "SmartPremises.Web/1.0.0": {
+        "runtime": {
+          "SmartPremises.Web.dll": {}
+        }
+      }
+    }
+  },
+  "libraries": {
+    "SmartPremises.Web/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    }
+  }
+}
